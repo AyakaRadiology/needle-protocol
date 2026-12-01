@@ -61,17 +61,24 @@ function stripDescriptions(node) {
     return out;
 }
 
-/** Name every array item that is an object after its path (`needles` in
- *  `TrackerFrameNeedle` → `TrackerFrameNeedleNeedlesItem`), as tools/gen-py.py
- *  does. Left anonymous, json-schema-to-typescript writes the whole object out
- *  once per tuple length a `maxItems` allows, and consumers get no name to
- *  import for one element. */
-function nameArrayItems(node, prefix) {
+/** Prepare array types and give object items importable names based on their paths. */
+function prepareTypeArrays(node, prefix) {
     if (Array.isArray(node)) {
-        node.forEach((item) => nameArrayItems(item, prefix));
+        node.forEach((item) => prepareTypeArrays(item, prefix));
         return;
     }
     if (node === null || typeof node !== 'object') return;
+
+    // Zod infers a homogeneous array for a range of lengths. Keep the bounds
+    // in the TypeScript docs and let the validator enforce them at runtime.
+    const { items, minItems = 0, maxItems } = node;
+    if (node.type === 'array' && items && !Array.isArray(items) && maxItems > minItems) {
+        node.description = [node.description, `@minItems ${minItems}\n@maxItems ${maxItems}`]
+            .filter(Boolean).join('\n\n');
+        delete node.minItems;
+        delete node.maxItems;
+    }
+
     for (const [key, value] of Object.entries(node)) {
         if (key === 'properties' && value !== null && typeof value === 'object') {
             for (const [prop, sub] of Object.entries(value)) {
@@ -79,10 +86,10 @@ function nameArrayItems(node, prefix) {
                 if (items && typeof items === 'object' && !Array.isArray(items) && items.properties) {
                     items.title ??= `${prefix}${pascal(prop)}Item`;
                 }
-                nameArrayItems(sub, `${prefix}${pascal(prop)}`);
+                prepareTypeArrays(sub, `${prefix}${pascal(prop)}`);
             }
         } else {
-            nameArrayItems(value, prefix);
+            prepareTypeArrays(value, prefix);
         }
     }
 }
@@ -92,7 +99,7 @@ async function compileType(bundled, name) {
     // json-schema-to-typescript, and a URN `$id` produces an unusable name. Drop
     // both so the exported name is a pure function of the file path.
     const { $id, title, ...body } = structuredClone(bundled);
-    nameArrayItems(body, name);
+    prepareTypeArrays(body, name);
     const compiled = await compile(body, name, {
         bannerComment: '',
         additionalProperties: false,
