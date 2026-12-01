@@ -371,16 +371,7 @@ export interface TrackerFrameNeedle {
      * @minItems 1
      * @maxItems 4
      */
-    needles?: [TrackerFrameNeedleNeedlesItem] | [TrackerFrameNeedleNeedlesItem, TrackerFrameNeedleNeedlesItem] | [
-        TrackerFrameNeedleNeedlesItem,
-        TrackerFrameNeedleNeedlesItem,
-        TrackerFrameNeedleNeedlesItem
-    ] | [
-        TrackerFrameNeedleNeedlesItem,
-        TrackerFrameNeedleNeedlesItem,
-        TrackerFrameNeedleNeedlesItem,
-        TrackerFrameNeedleNeedlesItem
-    ];
+    needles?: TrackerFrameNeedleNeedlesItem[];
     [k: string]: unknown;
 }
 /**

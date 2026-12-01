@@ -32,10 +32,11 @@ def test_zod_consumer(version, tmp_path):
 import { z } from 'zod';
 import * as validators from 'needle-protocol/zod';
 import { AngleStreamFrameHeartbeatSchema, TrackerHelloSchema } from 'needle-protocol/zod';
-import type { TrackerFrameNeedleNeedlesItem } from 'needle-protocol/types';
+import type { TrackerFrameNeedle, TrackerFrameNeedleNeedlesItem } from 'needle-protocol/types';
 import samples = require('needle-protocol/tests/samples.json');
-const frame = samples.valid.find(sample => sample.name === 'tracker-frame-needle-three-needles')!.frame;
-const needle: TrackerFrameNeedleNeedlesItem = validators.TrackerFrameNeedleSchema.parse(frame).needles![1];
+const input = samples.valid.find(sample => sample.name === 'tracker-frame-needle-three-needles')!.frame;
+const frame: TrackerFrameNeedle = validators.TrackerFrameNeedleSchema.parse(input);
+const needle: TrackerFrameNeedleNeedlesItem = frame.needles![1];
 type Hello = z.infer<typeof TrackerHelloSchema>;
 declare const hello: Hello;
 const protocolVersion: number = hello.protocol_version;
