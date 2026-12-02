@@ -44,12 +44,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW_DIR = ROOT / ".github" / "workflows"
 
-# `uses:` as the first thing on the line (after optional YAML list punctuation),
-# so a `#`-comment mentioning an action cannot trip the check. Deliberately not a
-# YAML parse: this needs the LINE NUMBER of each reference to say anything useful,
-# and a parser would cost a dependency to lose that.
-USES = re.compile(
-    r"""^\s*(?:-\s*)?uses:\s*['"]?(?P<action>[^'"@\s]+)@(?P<ref>[^'"\s#]+)""",
+# Match the key at the start of a line, after optional YAML list punctuation.
+USES_KEY = re.compile(r"^\s*(?:-\s*)?(?P<key>uses):\s*(?P<value>.*)")
+PIN = re.compile(
+    r"""['"]?(?P<action>[^'"@\s]+)@(?P<ref>[^'"\s#]+)""",
 )
 
 
@@ -57,8 +55,24 @@ def references() -> dict[str, dict[str, list[str]]]:
     """Map action -> ref -> ["file:line", ...] for every workflow reference."""
     found: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
     for workflow in sorted(WORKFLOW_DIR.glob("*.y*ml")):
-        for number, line in enumerate(workflow.read_text().splitlines(), start=1):
-            match = USES.match(line)
+        lines = workflow.read_text().splitlines()
+        for number, line in enumerate(lines, start=1):
+            key = USES_KEY.match(line)
+            if not key:
+                continue
+            value = key["value"]
+            if not value or value.startswith("#"):
+                value = ""
+                # Blank and comment lines do not affect YAML indentation.
+                for index in range(number, len(lines)):
+                    continuation = lines[index].lstrip()
+                    if not continuation or continuation.startswith("#"):
+                        continue
+                    indent = len(lines[index]) - len(continuation)
+                    if indent > key.start("key"):
+                        value = continuation
+                    break
+            match = PIN.match(value)
             if not match:
                 continue
             action = match.group("action")
