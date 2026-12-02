@@ -1,4 +1,4 @@
-"""Regression tests for Python literal generation."""
+"""Regression tests for code generation."""
 
 import ast
 import json
@@ -12,6 +12,25 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 py_literal = runpy.run_path(str(ROOT / "tools" / "gen-py.py"))["py_literal"]
+
+
+@pytest.mark.parametrize("description", [
+    "Firmware example: emit_status(); // first status only",
+    'Firmware example: "emit_status()" /* first status only */ ,} ,] \\',
+])
+def test_schema_jsonc_preserves_description(tmp_path, description):
+    generator = runpy.run_path(str(ROOT / "tools/gen_schema_header.py"))
+    path = tmp_path / "payload-status.jsonc"
+    path.write_text(
+        '// file comment\n{"properties": {"status": {\n'
+        f'"description": {json.dumps(description)},/* property comment */\n'
+        '}}, "required": ["status", // array comment\n]}',
+        encoding="utf-8",
+    )
+
+    schema = generator["load_json_tolerant"](path)
+    assert schema["properties"]["status"]["description"] == description
+    assert schema["required"] == ["status"]
 
 
 @pytest.mark.parametrize("entry", ["gen/ts", "dist/esm", "dist/cjs"])
