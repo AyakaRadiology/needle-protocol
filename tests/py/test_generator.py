@@ -7,11 +7,32 @@ from pathlib import Path
 import runpy
 import shutil
 import subprocess
+import sys
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 py_literal = runpy.run_path(str(ROOT / "tools" / "gen-py.py"))["py_literal"]
+
+
+@pytest.mark.parametrize("comment", ["", "// Version bump\n"], ids=["json", "jsonc"])
+def test_schema_header_rejects_duplicate_x_version(tmp_path, comment):
+    path = tmp_path / "device" / "envelope.json"
+    path.parent.mkdir()
+    schema = (ROOT / "schemas/device/envelope.json").read_text(encoding="utf-8")
+    schema = schema.replace("{", '{\n    "x-version": "3.0.0",', 1)
+    path.write_text(comment + schema, encoding="utf-8")
+    payloads = sorted((ROOT / "schemas/device").glob("payload-*.json"))
+    output = tmp_path / "schema_keys.h"
+
+    result = subprocess.run(
+        [sys.executable, ROOT / "tools/gen_schema_header.py", "--schemas", path, *payloads, "--out", output],
+        capture_output=True, text=True, timeout=10,
+    )
+
+    assert result.returncode != 0, result
+    assert f"{path}: duplicate key 'x-version'" in result.stderr
+    assert not output.exists()
 
 
 @pytest.mark.parametrize("description", [

@@ -66,16 +66,24 @@ def _strip_jsonc(s: str) -> str:
 
 def load_json_tolerant(path: Path):
     """
-    Load JSON allowing BOM, comments, and trailing commas.
+    Load JSON allowing BOM, comments, and trailing commas, but reject duplicate keys.
     If parsing still fails, raise with the path for easier debugging.
     """
+    def reject_duplicates(pairs):
+        obj = {}
+        for key, value in pairs:
+            if key in obj:
+                raise RuntimeError(f"{path}: duplicate key {key!r}")
+            obj[key] = value
+        return obj
+
     raw = path.read_text(encoding="utf-8-sig")
     try:
-        return json.loads(raw)
+        return json.loads(raw, object_pairs_hook=reject_duplicates)
     except json.JSONDecodeError:
         stripped = _strip_jsonc(raw)
         try:
-            return json.loads(stripped)
+            return json.loads(stripped, object_pairs_hook=reject_duplicates)
         except json.JSONDecodeError as e:
             raise RuntimeError(f"Failed to parse JSON schema: {path}") from e
 
