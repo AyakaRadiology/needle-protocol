@@ -22,20 +22,46 @@ IDENT = re.compile(r"[^A-Za-z0-9]+")
 
 
 def _strip_jsonc(s: str) -> str:
-    """
-    Remove // and /* */ comments and trailing commas to tolerate JSONC-like files.
-    """
-    # strip BOM if present (json module doesn't like it)
-    if s and s[0] == "\ufeff":
-        s = s[1:]
-    # /* block */ comments
-    s = re.sub(r"/\*.*?\*/", "", s, flags=re.S)
-    # // line comments
-    s = re.sub(r"(^|\s)//.*?$", r"\1", s, flags=re.M)
-    # trailing commas before } or ]
-    s = re.sub(r",\s*(\})", r"\1", s)
-    s = re.sub(r",\s*(\])", r"\1", s)
-    return s
+    """Remove comments and trailing commas outside of JSON strings."""
+    s = s.removeprefix("\ufeff")
+    output = []
+    in_string = False
+    comma_index = None
+    i = 0
+    while i < len(s):
+        char = s[i]
+        if in_string:
+            if char == "\\":
+                output.append(s[i:i + 2])
+                i += 2
+                continue
+            if char == '"':
+                in_string = False
+        elif s.startswith("//", i):
+            # read_text normalizes line endings before this scan.
+            end = s.find("\n", i + 2)
+            if end == -1:
+                break
+            i = end
+            continue
+        elif s.startswith("/*", i):
+            end = s.find("*/", i + 2)
+            if end == -1:
+                output.append(s[i:])
+                break
+            # Keep adjacent tokens apart when removing a block comment.
+            output.append(" ")
+            i = end + 2
+            continue
+        elif char not in " \t\r\n":
+            if char in "}]" and comma_index is not None:
+                output[comma_index] = ""
+            comma_index = len(output) if char == "," else None
+            in_string = char == '"'
+
+        output.append(char)
+        i += 1
+    return "".join(output)
 
 
 def load_json_tolerant(path: Path):
