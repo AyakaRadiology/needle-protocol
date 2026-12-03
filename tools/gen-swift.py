@@ -75,6 +75,8 @@ PROPERTY_KEYS = {
 }
 # What the inner array of an array of number arrays may say (`needles[].curve`'s points).
 INNER_ARRAY_KEYS = {"type", "description", "items", "minItems", "maxItems"}
+# What an array's object may say (`needles[]`); a rule such as `if`/`then` would be dropped.
+ITEM_OBJECT_KEYS = {"type", "description", "additionalProperties", "properties", "required"}
 SCHEMA_KEYS = {
     "$id", "$schema", "title", "description", "x-version", "type", "$comment",
     "additionalProperties", "properties", "required",
@@ -189,6 +191,11 @@ class Field:
                     raise GenerationError(
                         f"{where}.{wire}: an array's object needs `properties` and "
                         "`additionalProperties: true`"
+                    )
+                unknown_item = set(item) - ITEM_OBJECT_KEYS
+                if unknown_item:
+                    raise GenerationError(
+                        f"{where}.{wire}.items: unsupported schema keyword(s) {sorted(unknown_item)}"
                     )
                 self.nested_schema = item
                 self.nested_type = owner + camel_pascal(wire) + "Item"
