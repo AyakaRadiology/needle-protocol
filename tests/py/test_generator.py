@@ -188,6 +188,25 @@ def test_swift_generator_refuses_what_it_cannot_express(tmp_path):
                 }
             )
         )
+    # A rule on an array's object (e.g. "x and y are null together") would be
+    # dropped by Codable, so the generator must refuse it (#99).
+    with pytest.raises(error, match=r"a\.items: unsupported schema keyword\(s\) \['if', 'then'\]"):
+        render_struct(
+            schema(
+                properties={
+                    "a": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": True,
+                            "properties": {"x": {"type": ["number", "null"]}},
+                            "if": {"properties": {"x": {"type": "null"}}},
+                            "then": {"properties": {"y": {"type": "null"}}},
+                        },
+                    }
+                }
+            )
+        )
     with pytest.raises(error, match="only supported on arrays"):
         render_struct(schema(properties={"a": {"type": "string", "minItems": 1}}))
     listed = render_struct(
