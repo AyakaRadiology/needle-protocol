@@ -58,24 +58,44 @@ def test_schema_jsonc_preserves_description(tmp_path, description):
 def test_envelope_fields_survive_discriminated_union(entry, tmp_path):
     source = [f"import type * as T from {json.dumps(str(ROOT / entry / 'types.js'))};"]
     frames = [
-        ("AngleStreamEnvelope", {"v": "1", "kind": "'evt'", "type": "'heartbeat'", "ts": "''"}),
-        ("DeviceEnvelope", {"v": "1", "kind": "'evt'", "type": "'status'", "seq": "0", "t_boot_ms": "0"}),
-        ("PlanChannelEnvelope", {"v": "1", "kind": "'req'", "type": "'plan'", "id": "'id'", "ts": "''"}),
+        (
+            "AngleStreamEnvelope",
+            {"v": "1", "kind": "'evt'", "type": "'heartbeat'", "ts": "''"},
+            "AngleStreamFrameHeartbeat", {"type": "'inclination'"},
+        ),
+        (
+            "DeviceEnvelope",
+            {"v": "1", "kind": "'evt'", "type": "'status'", "seq": "0", "t_boot_ms": "0"},
+            "DevicePayloadStatus", {"type": "'data'"},
+        ),
+        (
+            "PlanChannelEnvelope",
+            {"v": "1", "kind": "'req'", "type": "'plan'", "id": "'id'", "ts": "''"},
+            "PlanChannelPayloadPlan", {"type": "'plan_ack'", "kind": "'res'"},
+        ),
     ]
-    for name, fields in frames:
+    for name, fields, payload_type, wrong_tag in frames:
         source.append(f"declare const f{name}: T.{name};")
         source.append(f"const v{name}: 1 = f{name}.v;")
         kind = "'req' | 'res'" if name == "PlanChannelEnvelope" else "'evt'"
         source.append(f"const kind{name}: {kind} = f{name}.kind;")
         if "ts" in fields:
             source.append(f"Date.parse(f{name}.ts);")
-        source.append(f"declare const p{name}: Extract<T.{name}, {{type: {fields['type']}}}>['payload'];")
+        source.append(f"type Payload{name} = Extract<T.{name}, {{type: {fields['type']}}}>['payload'];")
+        source.append(f"const hasPayload{name}: [Payload{name}] extends [never] ? false : true = true;")
+        source.append(f"declare const p{name}: Payload{name};")
         fields = {**fields, "payload": f"p{name}"}
         for missing in (None, *fields):
             literal = ", ".join(f"{key}: {value}" for key, value in fields.items() if key != missing)
             if missing is not None:
                 source.append(f"// @ts-expect-error {missing} is required")
             source.append(f"const frame{name}{missing}: T.{name} = {{{literal}}};")
+        # Use the named payload so this check still exercises a real payload when Extract yields never.
+        source.append(f"declare const wrongPayload{name}: T.{payload_type};")
+        mismatched = {**fields, **wrong_tag, "payload": f"wrongPayload{name}"}
+        literal = ", ".join(f"{key}: {value}" for key, value in mismatched.items())
+        source.append("// @ts-expect-error the payload belongs to a different type")
+        source.append(f"const mismatched{name}: T.{name} = {{{literal}}};")
     # Open angle-stream envelopes must still accept forward-compatible extensions.
     source.append("const extended: T.AngleStreamEnvelope = {...frameAngleStreamEnvelopeNone, future: true};")
     consumer = tmp_path / "consumer.ts"
