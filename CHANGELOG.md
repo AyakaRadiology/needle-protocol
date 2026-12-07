@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.1](https://github.com/AyakaRadiology/needle-protocol/compare/v0.7.0...v0.7.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* [agent-found] dist/cjs/types.d.ts:374 When the desktop tracker replay tool upgrades to needle-prot ([#125](https://github.com/AyakaRadiology/needle-protocol/issues/125)) ([f9905d2](https://github.com/AyakaRadiology/needle-protocol/commit/f9905d21a8ef3334f58abe2eb80773abef918d9a)), closes [#123](https://github.com/AyakaRadiology/needle-protocol/issues/123)
+* [agent-found] tests/py/test_generator.py:72 If the generator flattens the angle-stream envelope into a t ([#137](https://github.com/AyakaRadiology/needle-protocol/issues/137)) ([68b56f5](https://github.com/AyakaRadiology/needle-protocol/commit/68b56f5e8350d4a9d2174974e33ce8075cad7dbd)), closes [#136](https://github.com/AyakaRadiology/needle-protocol/issues/136)
+* [agent-found] tools/check-action-pins.py:63 A maintainer moves a long `uses:` value onto the next indent ([#129](https://github.com/AyakaRadiology/needle-protocol/issues/129)) ([b6d0776](https://github.com/AyakaRadiology/needle-protocol/commit/b6d07760e81407d19c5579f8f9e1e6acb336c884)), closes [#127](https://github.com/AyakaRadiology/needle-protocol/issues/127)
+* [agent-found] tools/gen_schema_header.py:34 While editing the device status schema for a local firmware ([#130](https://github.com/AyakaRadiology/needle-protocol/issues/130)) ([bce10b6](https://github.com/AyakaRadiology/needle-protocol/commit/bce10b6c17aa2cb9a26c9e7d61d68a4442cc871d)), closes [#128](https://github.com/AyakaRadiology/needle-protocol/issues/128)
+* [agent-found] tools/gen_schema_header.py:74 During a device-envelope version bump, a developer inserts t ([#132](https://github.com/AyakaRadiology/needle-protocol/issues/132)) ([3508fe6](https://github.com/AyakaRadiology/needle-protocol/commit/3508fe6609fceefd730353f5304c19183d3aed3a)), closes [#131](https://github.com/AyakaRadiology/needle-protocol/issues/131)
+* **swift:** refuse unsupported keywords on an array's object instead of dropping them ([#133](https://github.com/AyakaRadiology/needle-protocol/issues/133)) ([6ed011b](https://github.com/AyakaRadiology/needle-protocol/commit/6ed011b293191ca9ab6e512ce5efc029d493cfac)), closes [#99](https://github.com/AyakaRadiology/needle-protocol/issues/99)
+
 ## [0.7.0](https://github.com/AyakaRadiology/needle-protocol/compare/v0.6.0...v0.7.0) (2026-11-28)
 
 
